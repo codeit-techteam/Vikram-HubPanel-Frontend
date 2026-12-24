@@ -4,12 +4,11 @@ import type { HubOrder } from "@/types";
 
 function buildInvoiceHtml(order: HubOrder): string {
   const gst = order.gstDetails ?? {
-    gstin: "27AABCU9603R1ZM",
+    gstin: "Not configured",
     companyName: order.customer.name,
-    state: "Maharashtra",
+    state: "—",
   };
-  const gstAmount = Math.round(order.value * 0.18);
-  const subtotal = order.value - gstAmount;
+  const subtotal = order.value;
 
   const itemRows = order.materials
     .map(
@@ -52,8 +51,8 @@ function buildInvoiceHtml(order: HubOrder): string {
 <body>
   <div class="header">
     <div>
-      <div class="brand">TAX INVOICE</div>
-      <div class="brand-sub">HubOps Central — Noida (UP-04)</div>
+      <div class="brand">ORDER SLIP</div>
+      <div class="brand-sub">Official GST invoices are issued by Bajriwala billing</div>
     </div>
     <div class="invoice-meta">
       <div class="invoice-no">${order.orderNo}</div>
@@ -91,14 +90,13 @@ function buildInvoiceHtml(order: HubOrder): string {
 
   <div class="totals">
     <div class="totals-row"><span>Subtotal</span><span>${formatCurrency(subtotal)}</span></div>
-    <div class="totals-row"><span>GST (18%)</span><span>${formatCurrency(gstAmount)}</span></div>
-    <div class="totals-row grand"><span>Total</span><span>${formatCurrency(order.value)}</span></div>
+    <div class="totals-row grand"><span>Order total</span><span>${formatCurrency(order.value)}</span></div>
     <div class="totals-row" style="margin-top:8px;font-size:12px;">
       <span>Payment</span><span>${formatPaymentMethodLabel(order.payment.method)} — ${order.payment.status}</span>
     </div>
   </div>
 
-  <div class="footer">Computer-generated tax invoice — HubOps Central</div>
+  <div class="footer">This is a hub order slip, not a GST tax invoice.</div>
 </body>
 </html>`;
 }

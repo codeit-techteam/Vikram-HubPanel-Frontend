@@ -37,7 +37,7 @@ export function InvoicePreviewModal() {
       open={isInvoiceOpen}
       onOpenChange={(open) => !open && closeInvoice()}
       title="Invoice Preview"
-      description={`Tax invoice for order ${order.orderNo}`}
+      description={`Order slip for ${order.orderNo}. Official GST invoices are issued by Bajriwala billing.`}
       className="max-w-2xl"
     >
       <motion.div
@@ -53,7 +53,7 @@ export function InvoicePreviewModal() {
                 <FileText className="h-5 w-5 text-white" />
               </div>
               <div>
-                <p className="text-lg font-bold text-[#111827]">TAX INVOICE</p>
+                <p className="text-lg font-bold text-[#111827]">ORDER SLIP</p>
                 <p className="text-xs text-gray-500">Sub-Hub West</p>
               </div>
             </div>

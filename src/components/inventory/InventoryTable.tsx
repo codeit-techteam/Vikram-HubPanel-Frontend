@@ -13,6 +13,7 @@ const COLUMNS: { key: InventorySortField; label: string }[] = [
   { key: "category", label: "Category" },
   { key: "currentStock", label: "Current Stock" },
   { key: "reserved", label: "Reserved" },
+  { key: "available", label: "Available" },
 ];
 
 export function InventoryTable() {

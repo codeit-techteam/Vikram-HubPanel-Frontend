@@ -96,6 +96,9 @@ export function InventoryRow({ product, index }: InventoryRowProps) {
       <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
         {product.reserved}
       </td>
+      <td className="whitespace-nowrap px-5 py-4 text-sm font-semibold text-gray-900">
+        {product.available}
+      </td>
     </motion.tr>
   );
 }

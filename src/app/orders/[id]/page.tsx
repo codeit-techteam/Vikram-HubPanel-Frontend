@@ -79,9 +79,9 @@ export default function OrderDetailsPage() {
   }
 
   const gst = order.gstDetails ?? {
-    gstin: "27AABCU9603R1ZM",
+    gstin: "Not configured",
     companyName: order.customer.name,
-    state: "Maharashtra",
+    state: "—",
   };
 
   const isDispatched =

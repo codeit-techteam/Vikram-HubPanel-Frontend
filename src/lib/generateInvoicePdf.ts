@@ -21,7 +21,7 @@ export function generateInvoicePdf(order: HubOrder): void {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
-  doc.text("TAX INVOICE", margin, 18);
+  doc.text("ORDER SLIP", margin, 18);
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
   doc.text("HubOps Central — Noida (UP-04)", pageWidth - margin, 14, {
@@ -57,9 +57,9 @@ export function generateInvoicePdf(order: HubOrder): void {
   }
 
   const gst = order.gstDetails ?? {
-    gstin: "27AABCU9603R1ZM",
+    gstin: "Not configured",
     companyName: order.customer.name,
-    state: "Maharashtra",
+    state: "—",
   };
 
   doc.setTextColor(17, 24, 39);
@@ -124,16 +124,10 @@ export function generateInvoicePdf(order: HubOrder): void {
 
   const summaryX = pageWidth - margin - 70;
   const valueX = pageWidth - margin;
-  const gstAmount = Math.round(order.value * 0.18);
-  const subtotal = order.value - gstAmount;
-
   doc.setFont("helvetica", "normal");
   doc.setTextColor(107, 114, 128);
-  doc.text("Subtotal", summaryX, y);
-  doc.text(formatInr(subtotal), valueX, y, { align: "right" });
-  y += 6;
-  doc.text("GST (18%)", summaryX, y);
-  doc.text(formatInr(gstAmount), valueX, y, { align: "right" });
+  doc.text("Order total", summaryX, y);
+  doc.text(formatInr(order.value), valueX, y, { align: "right" });
   y += 8;
   doc.setDrawColor(255, 107, 0);
   doc.setLineWidth(0.5);
@@ -159,10 +153,10 @@ export function generateInvoicePdf(order: HubOrder): void {
   doc.setTextColor(156, 163, 175);
   doc.setFont("helvetica", "italic");
   doc.text(
-    "This is a computer-generated tax invoice from HubOps Central.",
+    "This is a hub order slip, not a GST tax invoice.",
     margin,
     y
   );
 
-  doc.save(`Invoice-${order.orderNo}.pdf`);
+  doc.save(`OrderSlip-${order.orderNo}.pdf`);
 }
