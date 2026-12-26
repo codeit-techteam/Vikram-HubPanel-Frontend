@@ -188,7 +188,7 @@ export default function DispatchDetailsPage() {
             <CardTitle className="text-base">Dispatch Summary</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <SummaryBlock label="Order" value={dispatch.orderNo} href={`/orders/${dispatch.orderNo}`} />
+            <SummaryBlock label="Order" value={dispatch.orderNo} href={`/orders/${dispatch.orderId || dispatch.orderNo}`} />
             <SummaryBlock label="Schedule" value={dispatch.schedule} />
             <SummaryBlock label="Route" value={dispatch.route} />
             <SummaryBlock label="Priority" value={dispatch.priority.toUpperCase()} />

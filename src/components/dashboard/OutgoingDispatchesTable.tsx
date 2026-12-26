@@ -301,11 +301,7 @@ export function OutgoingDispatchesTable({
                   </td>
                   <td className="px-5 py-4">
                     <Link
-                      href={
-                        dispatch.dispatchNo
-                          ? `/dispatch/${dispatch.dispatchNo}`
-                          : `/orders/${dispatch.orderId}`
-                      }
+                      href={`/orders/${dispatch.orderId || dispatch.id}`}
                       className="text-sm font-medium text-[#FF6B00] hover:underline"
                     >
                       {dispatch.orderId}

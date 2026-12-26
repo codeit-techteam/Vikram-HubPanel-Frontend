@@ -144,7 +144,7 @@ export function InitiateDispatchCard() {
       setVehicleId("");
       setDriverId("");
       await loadDispatchData();
-      router.push(`/dispatch/${record.dispatchNo}`);
+      router.push(`/dispatch/${record.id}`);
     }
   };
 

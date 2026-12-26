@@ -13,7 +13,7 @@ export function RequisitionCard({ requisition }: RequisitionCardProps) {
 
   return (
     <Link
-      href={`/requisitions/${requisition.code}`}
+      href={`/requisitions/${requisition.id || requisition.code}`}
       className="block rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-[#FF6B00]/40 hover:bg-[#FFF9F5]"
     >
       <div className="flex items-start justify-between gap-2">

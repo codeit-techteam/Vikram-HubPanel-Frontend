@@ -66,7 +66,21 @@ api.interceptors.response.use(
   async (error: AxiosError<ApiErrorResponse>) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean;
+      _gatewayRetry?: boolean;
     };
+
+    const status = error.response?.status;
+    const method = originalRequest?.method?.toUpperCase();
+    if (
+      originalRequest &&
+      method === "GET" &&
+      (status === 502 || status === 503 || status === 504) &&
+      !originalRequest._gatewayRetry
+    ) {
+      originalRequest._gatewayRetry = true;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return api(originalRequest);
+    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isAuthRequest(originalRequest.url)) {
@@ -136,9 +150,17 @@ export default api;
 
 export const getApiErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
-    return (
-      error.response?.data?.message ?? error.message ?? "An error occurred"
-    );
+    const status = error.response?.status;
+    if (status === 502 || status === 503 || status === 504) {
+      return "The server is temporarily unavailable. Please retry.";
+    }
+    const payload = error.response?.data as
+      | { message?: string | string[] }
+      | undefined;
+    const message = payload?.message;
+    if (Array.isArray(message)) return message.filter(Boolean).join(". ");
+    if (typeof message === "string" && message.trim()) return message;
+    return error.message ?? "An error occurred";
   }
   if (error instanceof Error) return error.message;
   return "An unexpected error occurred";

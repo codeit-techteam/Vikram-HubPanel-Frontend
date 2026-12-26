@@ -33,14 +33,19 @@ export default function RequisitionDetailsPage() {
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const data = await requisitionService.getRequestById(requestId);
-      if (data) {
-        setRequest(data);
-        setSelectedRequest(data);
-      } else {
+      try {
+        const data = await requisitionService.getRequestById(requestId);
+        if (data) {
+          setRequest(data);
+          setSelectedRequest(data);
+        } else {
+          setRequest(null);
+        }
+      } catch {
         setRequest(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
 
     if (requestId) {

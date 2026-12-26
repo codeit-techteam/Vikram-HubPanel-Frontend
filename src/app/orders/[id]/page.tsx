@@ -47,11 +47,14 @@ export default function OrderDetailsPage() {
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const data = await ordersService.getOrderById(orderId);
-      if (data) {
-        setOrder(data);
+      try {
+        const data = await ordersService.getOrderById(orderId);
+        setOrder(data ?? null);
+      } catch {
+        setOrder(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
     if (orderId) load();
   }, [orderId]);

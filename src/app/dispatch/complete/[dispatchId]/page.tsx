@@ -68,7 +68,7 @@ export default function DeliveryConfirmationPage() {
       <div>
         <button
           type="button"
-          onClick={() => router.push(`/dispatch/${dispatch.dispatchNo}`)}
+          onClick={() => router.push(`/dispatch/${dispatch.id}`)}
           className="mb-2 flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-[#FF6B00]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
