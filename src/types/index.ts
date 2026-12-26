@@ -1132,6 +1132,8 @@ export interface PendingDispatchOrder {
   orderValue?: number;
   items?: Array<{ id: string; name: string; quantity: number; unit: string }>;
   totalQuantity?: number;
+  orderStatus?: string;
+  statusLabel?: string;
 }
 
 export interface VehicleMaintenanceRecord {

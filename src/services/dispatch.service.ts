@@ -41,6 +41,8 @@ interface BackendPendingOrder {
   items?: Array<{ id: string; name: string; quantity: number; unit: string }>;
   itemCount?: number;
   totalQuantity?: number;
+  orderStatus?: string;
+  statusLabel?: string;
 }
 
 interface BackendFleetVehicle {
@@ -141,7 +143,36 @@ function mapPending(order: BackendPendingOrder): PendingDispatchOrder {
     orderValue: order.orderValue,
     items: order.items,
     totalQuantity: order.totalQuantity,
+    orderStatus: order.orderStatus,
+    statusLabel: order.statusLabel,
   };
+}
+
+const DISPATCHABLE_ORDER_STATUSES = new Set([
+  "ACCEPTED_BY_HUB",
+  "PROCESSING",
+  "PICKING",
+  "PACKED",
+  "READY_FOR_DISPATCH",
+  "DRIVER_ASSIGNED",
+]);
+
+interface HubOrderListRow {
+  id: string;
+  orderNumber: string;
+  orderStatus: string;
+  statusLabel?: string;
+  grandTotal?: number | string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  deliveryAddress?: {
+    line1?: string;
+    city?: string;
+    pincode?: string;
+  } | null;
+  customer?: { fullName?: string } | null;
+  assignedVehicle?: { id: string } | null;
+  _count?: { items: number };
 }
 
 function mapVehicle(v: BackendFleetVehicle): DispatchVehicle {
@@ -212,7 +243,107 @@ export const dispatchService = {
     const res = await api.get<ApiResponse<BackendPendingOrder[]>>(
       "/hub/orders/pending-dispatch",
     );
-    return unwrap(res.data.data).map(mapPending);
+    const pending = unwrap(res.data.data).map(mapPending);
+    if (pending.length > 0) return pending;
+
+    // Older APIs only returned packed orders. Fall back to hub orders so
+    // accepted work still appears in Dispatch Planning.
+    try {
+      const ordersRes = await api.get<
+        ApiResponse<{ data: HubOrderListRow[] } | HubOrderListRow[]>
+      >("/hub/orders", { params: { page: 1, limit: 100 } });
+      const payload = ordersRes.data.data;
+      const rows = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.data)
+          ? payload.data
+          : [];
+      const dispatchable = rows.filter((row) => {
+        const status = String(row.orderStatus).toUpperCase();
+        if (!DISPATCHABLE_ORDER_STATUSES.has(status)) return false;
+        if (status === "DRIVER_ASSIGNED" && row.assignedVehicle) return false;
+        return true;
+      });
+
+      return Promise.all(
+        dispatchable.map(async (row) => {
+          try {
+            const detailRes = await api.get<
+              ApiResponse<{
+                paymentMethod?: string;
+                paymentStatus?: string;
+                grandTotal?: number | string;
+                deliveryAddress?: {
+                  line1?: string;
+                  city?: string;
+                  pincode?: string;
+                } | null;
+                customer?: { fullName?: string } | null;
+                items?: Array<{
+                  id: string;
+                  name: string;
+                  quantity: number;
+                  unit: string;
+                }>;
+              }>
+            >(`/hub/orders/${row.id}`);
+            const detail = detailRes.data.data;
+            const items = detail.items ?? [];
+            return mapPending({
+              id: row.id,
+              orderNo: row.orderNumber,
+              orderNumber: row.orderNumber,
+              label: `${row.orderNumber} — ${detail.customer?.fullName ?? row.customer?.fullName ?? "Customer"}`,
+              customer:
+                detail.customer?.fullName ??
+                row.customer?.fullName ??
+                "Customer",
+              location: [
+                detail.deliveryAddress?.line1 ?? row.deliveryAddress?.line1,
+                detail.deliveryAddress?.city ?? row.deliveryAddress?.city,
+              ]
+                .filter(Boolean)
+                .join(", "),
+              paymentMethod: detail.paymentMethod ?? row.paymentMethod,
+              paymentStatus: detail.paymentStatus ?? row.paymentStatus,
+              orderValue:
+                typeof (detail.grandTotal ?? row.grandTotal) === "string"
+                  ? Number(detail.grandTotal ?? row.grandTotal) || 0
+                  : ((detail.grandTotal ?? row.grandTotal) as number | undefined),
+              items,
+              totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
+              materials: items
+                .map((item) => `${item.name} ×${item.quantity}`)
+                .join(", "),
+              orderStatus: row.orderStatus,
+              statusLabel: row.statusLabel,
+            });
+          } catch {
+            return mapPending({
+              id: row.id,
+              orderNo: row.orderNumber,
+              orderNumber: row.orderNumber,
+              label: `${row.orderNumber} — ${row.customer?.fullName ?? "Customer"}`,
+              customer: row.customer?.fullName ?? "Customer",
+              location: [row.deliveryAddress?.line1, row.deliveryAddress?.city]
+                .filter(Boolean)
+                .join(", "),
+              paymentMethod: row.paymentMethod,
+              paymentStatus: row.paymentStatus,
+              orderValue:
+                typeof row.grandTotal === "string"
+                  ? Number(row.grandTotal) || 0
+                  : row.grandTotal,
+              totalQuantity: row._count?.items,
+              orderStatus: row.orderStatus,
+              statusLabel: row.statusLabel,
+            });
+          }
+        }),
+      );
+    } catch {
+      return pending;
+    }
   },
 
   async getVehicles(): Promise<DispatchVehicle[]> {
@@ -248,8 +379,8 @@ export const dispatchService = {
   },
 
   /** Build route options from live pending-order destinations. */
-  async getRoutes(): Promise<DispatchRoute[]> {
-    const pending = await this.getPendingOrders();
+  async getRoutes(pendingOrders?: PendingDispatchOrder[]): Promise<DispatchRoute[]> {
+    const pending = pendingOrders ?? (await this.getPendingOrders());
     const routes = new Map<string, DispatchRoute>();
 
     for (const order of pending) {

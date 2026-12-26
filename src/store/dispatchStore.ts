@@ -17,6 +17,7 @@ import { useInventoryStore } from "./inventoryStore";
 import { useDashboardStore } from "./dashboardStore";
 import { useFleetStore } from "./fleetStore";
 import { useDriverStore } from "./driverStore";
+import { useOrdersStore } from "./ordersStore";
 
 interface DispatchFilters {
   search: string;
@@ -160,35 +161,61 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
   closeCreateModal: () => set({ isCreateOpen: false }),
 
   loadDispatchData: async () => {
-    set({ loading: true });
-    const [queue, pendingOrders, vehicles, drivers, routes, fleet] =
-      await Promise.all([
-        dispatchService.getQueue(),
-        dispatchService.getPendingOrders(),
-        dispatchService.getVehicles(),
-        dispatchService.getDrivers(),
-        dispatchService.getRoutes(),
-        dispatchService.getFleetStats(),
-      ]);
+    const hasData =
+      get().pendingOrders.length > 0 ||
+      get().vehicles.length > 0 ||
+      get().queue.length > 0;
+    if (!hasData) set({ loading: true });
+    try {
+      const tab = get().filters.tab;
+      const [queue, tabQueue, pendingOrders, vehicles, drivers, fleet] =
+        await Promise.all([
+          dispatchService.getQueue(),
+          dispatchService.getQueue(
+            tab,
+            get().filters.queueSearch,
+            get().filters.sortBy,
+          ),
+          dispatchService.getPendingOrders(),
+          dispatchService.getVehicles(),
+          dispatchService.getDrivers(),
+          dispatchService.getFleetStats(),
+        ]);
+      const routes = await dispatchService.getRoutes(pendingOrders);
 
-    const activeDispatches = queue.filter(
-      (d) => d.status !== "delivered"
-    );
+      const activeDispatches = queue.filter(
+        (d) => d.status !== "delivered"
+      );
 
-    set({
-      queue,
-      dispatches: queue,
-      activeDispatches,
-      filteredQueue: queue,
-      pendingOrders,
-      vehicles,
-      drivers,
-      routes,
-      fleet,
-      loading: false,
-    });
+      let filteredQueue = tabQueue;
+      if (get().globalSearch) {
+        filteredQueue = filterByGlobalSearch(
+          tabQueue,
+          get().globalSearch,
+          pendingOrders,
+          vehicles,
+          drivers,
+        );
+      }
 
-    await get().refreshQueue();
+      set({
+        queue,
+        dispatches: queue,
+        activeDispatches,
+        filteredQueue,
+        pendingOrders,
+        vehicles,
+        drivers,
+        routes,
+        fleet,
+        loading: false,
+      });
+    } catch (err) {
+      set({ loading: false });
+      toast.error(
+        err instanceof Error ? err.message : "Failed to load dispatch data"
+      );
+    }
   },
 
   refreshQueue: async () => {
@@ -244,6 +271,7 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
       await get().loadDispatchData();
       useFleetStore.getState().loadFleet();
       useDriverStore.getState().loadDrivers();
+      void useOrdersStore.getState().loadOrders();
       toast.success(
         `Dispatch ${record.dispatchNo} created. Order moved to live queue.`
       );
@@ -286,6 +314,7 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
       await get().loadDispatchData();
       useFleetStore.getState().loadFleet();
       useDriverStore.getState().loadDrivers();
+      void useOrdersStore.getState().loadOrders();
       toast.success(`Dispatch ${record.dispatchNo} created successfully!`);
       return record;
     } catch (err) {

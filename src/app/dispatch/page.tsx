@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { motion } from "framer-motion";
 import { PageHeader } from "@/components/common/page-header";
 import { useDispatchStore } from "@/store";
@@ -45,7 +45,15 @@ export default function DispatchPage() {
 
         <div className="grid gap-6 lg:grid-cols-5">
           <div className="space-y-4 lg:col-span-2">
-            <InitiateDispatchCard />
+            <Suspense
+              fallback={
+                <div className="flex h-64 items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white">
+                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#FF6B00] border-t-transparent" />
+                </div>
+              }
+            >
+              <InitiateDispatchCard />
+            </Suspense>
             <FleetStatsCard />
           </div>
           <div className="lg:col-span-3">

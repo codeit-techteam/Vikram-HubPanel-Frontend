@@ -33,15 +33,18 @@ function canAcceptOrder(order: HubOrder) {
   return order.status === "pending";
 }
 
+const DISPATCHABLE_BACKEND = new Set([
+  "ACCEPTED_BY_HUB",
+  "PROCESSING",
+  "PICKING",
+  "PACKED",
+  "READY_FOR_DISPATCH",
+  "DRIVER_ASSIGNED",
+]);
+
 function canDispatchOrder(order: HubOrder) {
   const backend = order.backendStatus?.toUpperCase();
-  if (
-    backend === "PACKED" ||
-    backend === "READY_FOR_DISPATCH" ||
-    backend === "DRIVER_ASSIGNED"
-  ) {
-    return true;
-  }
+  if (backend) return DISPATCHABLE_BACKEND.has(backend);
   return order.status === "loading";
 }
 
@@ -103,7 +106,7 @@ function OrderActions({ order }: { order: HubOrder }) {
           className="h-8 w-8 text-gray-500 hover:text-[#FF6B00]"
           onClick={(e) => {
             e.stopPropagation();
-            router.push("/dispatch");
+            router.push(`/dispatch?order=${order.id}`);
           }}
           aria-label="Open Dispatch Planning"
         >

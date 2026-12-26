@@ -11,6 +11,7 @@ import { QUICK_OPERATIONS } from "@/constants/quickOperations";
 import { delay } from "@/lib/utils";
 import api from "./axios";
 import type { ApiResponse } from "@/types/api";
+import { dispatchService } from "./dispatch.service";
 
 interface HubDashboardApiData {
   todaysOrders: number;
@@ -47,9 +48,8 @@ function formatRevenue(amount: number): string {
 
 function mapOutboundEfficiency(data: HubDashboardApiData): OutboundEfficiency {
   const dispatched = Number(data.ordersDispatched) || 0;
-  // Ready-for-dispatch is still in the outbound pipeline (packed / waiting to load)
-  const loading =
-    (Number(data.ordersLoading) || 0) + (Number(data.ordersReady) || 0);
+  const ready = Number(data.ordersReady) || 0;
+  const loading = ready > 0 ? ready : Number(data.ordersLoading) || 0;
   const pending = Number(data.pendingOrders) || 0;
   return {
     total: dispatched + loading + pending,
@@ -119,7 +119,7 @@ function mapDashboardKpis(data: HubDashboardApiData): DashboardKpi[] {
       id: "ready-to-dispatch",
       label: "Orders Ready to Dispatch",
       value: String(data.ordersReady),
-      sublabel: "Packed & waiting",
+      sublabel: "Ready for vehicle assignment",
       variant: "default",
     },
   ];
@@ -141,6 +141,12 @@ export const dashboardService = {
       "/hub/dashboard",
     );
     const payload = data.data;
+    try {
+      const pending = await dispatchService.getPendingOrders();
+      payload.ordersReady = pending.length;
+    } catch {
+      /* keep dashboard count if dispatch list is unavailable */
+    }
     const kpis = mapDashboardKpis(payload);
     const outboundEfficiency = mapOutboundEfficiency(payload);
 
@@ -175,9 +181,10 @@ export const dashboardService = {
           order.deliveryAddress?.city ||
           "Customer site",
         status:
-          order.orderStatus === "DELIVERED"
+          order.orderStatus === "DELIVERED" || order.orderStatus === "CANCELLED"
             ? "delivered"
-            : order.orderStatus === "DISPATCHED"
+            : order.orderStatus === "DISPATCHED" ||
+                order.orderStatus === "OUT_FOR_DELIVERY"
               ? "dispatch"
               : "pending",
         scheduledDate: order.createdAt,

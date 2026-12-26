@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { CalendarClock, ClipboardList, Truck } from "lucide-react";
 import { useDispatchStore } from "@/store";
@@ -40,6 +40,8 @@ export function InitiateDispatchCard() {
     loadDispatchData,
   } = useDispatchStore();
 
+  const searchParams = useSearchParams();
+  const requestedOrderId = searchParams.get("order") ?? "";
   const [orderId, setOrderId] = useState("");
   const [vehicleId, setVehicleId] = useState("");
   const [driverId, setDriverId] = useState("");
@@ -71,10 +73,19 @@ export function InitiateDispatchCard() {
   }, []);
 
   useEffect(() => {
-    if (pendingOrders.length > 0 && !orderId) {
+    if (pendingOrders.length === 0) return;
+    const requested = pendingOrders.find(
+      (order) =>
+        order.id === requestedOrderId || order.orderNo === requestedOrderId,
+    );
+    if (requested) {
+      setOrderId(requested.id);
+      return;
+    }
+    if (!orderId) {
       setOrderId(pendingOrders[0].id);
     }
-  }, [pendingOrders, orderId]);
+  }, [pendingOrders, orderId, requestedOrderId]);
 
   useEffect(() => {
     if (availableVehicles.length > 0 && !vehicleId) {
@@ -180,7 +191,9 @@ export function InitiateDispatchCard() {
                 ) : (
                   pendingOrders.map((order) => (
                     <SelectItem key={order.id} value={order.id}>
-                      {order.label}
+                      {order.statusLabel
+                        ? `${order.label} · ${order.statusLabel}`
+                        : order.label}
                     </SelectItem>
                   ))
                 )}

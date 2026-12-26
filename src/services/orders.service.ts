@@ -421,6 +421,10 @@ export const ordersService = {
     }
 
     const summary = await this.getSummary();
+    const pendingDeliveries = orders.filter(
+      (order) => order.status !== "delivered",
+    ).length;
+    summary.pendingDeliveries = pendingDeliveries;
     cachedOrders = orders;
     cachedSummary = summary;
 

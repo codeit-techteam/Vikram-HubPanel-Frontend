@@ -141,11 +141,17 @@ export function CreateDispatchModal() {
               <SelectValue placeholder="Select order" />
             </SelectTrigger>
             <SelectContent>
-              {pendingOrders.map((o) => (
-                <SelectItem key={o.id} value={o.id}>
-                  {o.label}
+              {pendingOrders.length === 0 ? (
+                <SelectItem value="none" disabled>
+                  No pending orders
                 </SelectItem>
-              ))}
+              ) : (
+                pendingOrders.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {o.statusLabel ? `${o.label} · ${o.statusLabel}` : o.label}
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
           {errors.orderId && (

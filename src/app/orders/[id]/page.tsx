@@ -90,6 +90,16 @@ export default function OrderDetailsPage() {
     order.backendStatus === "DISPATCHED";
   const isDelivered = order.status === "delivered";
   const showDeliveryFlow = isDispatched || isDelivered;
+  const canPlanDispatch =
+    order.status === "loading" ||
+    [
+      "ACCEPTED_BY_HUB",
+      "PROCESSING",
+      "PICKING",
+      "PACKED",
+      "READY_FOR_DISPATCH",
+      "DRIVER_ASSIGNED",
+    ].includes(String(order.backendStatus ?? "").toUpperCase());
   const history = order.dispatchHistory ?? [];
   const inventoryLabel = isDelivered ? "completed" : "allocated";
 
@@ -116,15 +126,15 @@ export default function OrderDetailsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!showDeliveryFlow ? (
+          {canPlanDispatch && !showDeliveryFlow ? (
             <Button
               className="gap-2 rounded-xl bg-[#FF6B00] hover:bg-[#E55F00]"
-              onClick={() => router.push("/dispatch")}
+              onClick={() => router.push(`/dispatch?order=${order.id}`)}
             >
               <Truck className="h-4 w-4" />
               Go to Dispatch Planning
             </Button>
-          ) : (
+          ) : showDeliveryFlow ? (
             <Button
               className="gap-2 rounded-xl bg-[#FF6B00] hover:bg-[#E55F00]"
               onClick={() => {
@@ -137,7 +147,7 @@ export default function OrderDetailsPage() {
               <Truck className="h-4 w-4" />
               {isDelivered ? "Delivery Completed" : "Delivery Progress"}
             </Button>
-          )}
+          ) : null}
           <Button
             variant="outline"
             className="gap-2 rounded-xl border-[#E5E7EB]"
