@@ -51,6 +51,25 @@ export function InitiateDispatchCard() {
   const availableVehicles = vehicles.filter((v) => v.status === "available");
   const availableDrivers = drivers.filter((d) => d.status === "available");
 
+  const pairedDriverId = (nextVehicleId: string, fallbackDriverId?: string) => {
+    const vehicle = availableVehicles.find((v) => v.id === nextVehicleId);
+    const assigned = availableDrivers.find(
+      (driver) =>
+        driver.assignedVehicleId === nextVehicleId ||
+        (vehicle?.registrationNo &&
+          driver.assignedVehicle === vehicle.registrationNo) ||
+        (vehicle?.driverId && driver.id === vehicle.driverId),
+    );
+    if (assigned) return assigned.id;
+    if (
+      fallbackDriverId &&
+      availableDrivers.some((driver) => driver.id === fallbackDriverId)
+    ) {
+      return fallbackDriverId;
+    }
+    return availableDrivers[0]?.id ?? "";
+  };
+
   useEffect(() => {
     let cancelled = false;
     async function loadSlots() {
@@ -93,15 +112,11 @@ export function InitiateDispatchCard() {
     }
   }, [availableVehicles, vehicleId]);
 
-  useEffect(() => {
-    if (availableDrivers.length > 0 && !driverId) {
-      setDriverId(availableDrivers[0].id);
-    }
-  }, [availableDrivers, driverId]);
-
   const selectedOrder = pendingOrders.find((o) => o.id === orderId);
   const selectedVehicle = availableVehicles.find((v) => v.id === vehicleId);
-  const selectedDriver = availableDrivers.find((d) => d.id === driverId);
+  const resolvedDriverId =
+    driverId || (vehicleId ? pairedDriverId(vehicleId) : "");
+  const selectedDriver = availableDrivers.find((d) => d.id === resolvedDriverId);
   const selectedSlot = slots.find((s) => s.value === deliverySlot);
 
   const summary = useMemo(() => {
@@ -128,14 +143,14 @@ export function InitiateDispatchCard() {
   }, [selectedOrder, selectedVehicle, selectedDriver, selectedSlot]);
 
   const handleDispatch = async () => {
-    if (!orderId || !vehicleId || !driverId || !deliverySlot) {
+    if (!orderId || !vehicleId || !resolvedDriverId || !deliverySlot) {
       toast.error("Please fill all required fields");
       return;
     }
     const record = await initiateDispatch({
       orderId,
       vehicle: vehicleId,
-      driver: driverId,
+      driver: resolvedDriverId,
       deliverySlot,
       estimatedEta: selectedSlot?.estimatedEtaAt,
     });
@@ -206,7 +221,13 @@ export function InitiateDispatchCard() {
               <Label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
                 Assign Vehicle
               </Label>
-              <Select value={vehicleId} onValueChange={setVehicleId}>
+              <Select
+                value={vehicleId}
+                onValueChange={(nextVehicleId) => {
+                  setVehicleId(nextVehicleId);
+                  setDriverId(pairedDriverId(nextVehicleId));
+                }}
+              >
                 <SelectTrigger className="h-11 rounded-xl border-[#E5E7EB]">
                   <SelectValue placeholder="Select vehicle" />
                 </SelectTrigger>
@@ -232,7 +253,7 @@ export function InitiateDispatchCard() {
               <Label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
                 Assign Driver
               </Label>
-              <Select value={driverId} onValueChange={setDriverId}>
+              <Select value={resolvedDriverId} onValueChange={setDriverId}>
                 <SelectTrigger className="h-11 rounded-xl border-[#E5E7EB]">
                   <SelectValue placeholder="Select driver" />
                 </SelectTrigger>

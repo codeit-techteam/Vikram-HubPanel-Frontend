@@ -326,6 +326,9 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
         isSubmitting: false,
       });
 
+      set((state) => ({
+        filters: { ...state.filters, tab: "dispatch" },
+      }));
       await get().loadDispatchData();
       useFleetStore.getState().loadFleet();
       useDriverStore.getState().loadDrivers();
@@ -367,6 +370,9 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
         isSubmitting: false,
       });
 
+      set((state) => ({
+        filters: { ...state.filters, tab: "dispatch" },
+      }));
       await get().loadDispatchData();
       useFleetStore.getState().loadFleet();
       useDriverStore.getState().loadDrivers();

@@ -70,6 +70,7 @@ interface BackendDriver {
   currentDeliveries?: number;
   experience?: string;
   assignedVehicle?: string | null;
+  assignedVehicleId?: string | null;
   status: string;
   availability?: string;
 }
@@ -191,6 +192,7 @@ function mapVehicle(v: BackendFleetVehicle): DispatchVehicle {
             : "inactive",
     type: v.vehicleType || v.type,
     assignedDriver: v.currentDriver ?? undefined,
+    driverId: v.currentDriverId ?? undefined,
     availability: v.availability || "Available",
   };
 }
@@ -206,6 +208,7 @@ function mapDriver(d: BackendDriver): DispatchDriver {
         : "on_trip",
     rating: d.rating != null ? Number(d.rating) : undefined,
     assignedVehicle: d.assignedVehicle ?? undefined,
+    assignedVehicleId: d.assignedVehicleId ?? undefined,
     availability: d.availability || "Available",
   };
 }
@@ -451,6 +454,11 @@ export const dispatchService = {
         deliverySlot: payload.deliverySlot,
         estimatedEta: payload.estimatedEta,
         remarks: payload.remarks,
+      },
+      {
+        headers: {
+          "Idempotency-Key": `dispatch:${payload.orderId}:${payload.vehicle}:${payload.driver}`,
+        },
       },
     );
     return mapQueueRecord(res.data.data);

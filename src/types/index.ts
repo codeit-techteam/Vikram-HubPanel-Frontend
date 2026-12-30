@@ -1189,6 +1189,7 @@ export interface DispatchDriver {
   joiningDate?: string;
   assignedHub?: string;
   assignedVehicle?: string;
+  assignedVehicleId?: string;
   currentTrip?: string | null;
   completedTrips?: number;
   totalDistance?: number;

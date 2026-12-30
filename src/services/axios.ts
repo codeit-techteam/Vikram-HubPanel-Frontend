@@ -148,18 +148,54 @@ api.interceptors.response.use(
 
 export default api;
 
+const readApiMessage = (error: AxiosError<ApiErrorResponse>): string | null => {
+  const payload = error.response?.data as
+    | { message?: string | string[] }
+    | string
+    | undefined;
+  if (!payload || typeof payload === "string") return null;
+  const message = payload.message;
+  if (Array.isArray(message)) {
+    const joined = message.filter(Boolean).join(". ");
+    return joined || null;
+  }
+  if (typeof message === "string" && message.trim()) return message;
+  return null;
+};
+
 export const getApiErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const status = error.response?.status;
-    if (status === 502 || status === 503 || status === 504) {
-      return "The server is temporarily unavailable. Please retry.";
+    const apiMessage = readApiMessage(error);
+
+    if (status === 401) return "Session expired. Please log in again.";
+    if (status === 403) {
+      return apiMessage || "You do not have permission to dispatch this order.";
     }
-    const payload = error.response?.data as
-      | { message?: string | string[] }
-      | undefined;
-    const message = payload?.message;
-    if (Array.isArray(message)) return message.filter(Boolean).join(". ");
-    if (typeof message === "string" && message.trim()) return message;
+    if (status === 404) {
+      return apiMessage || "Selected order or vehicle was not found.";
+    }
+    if (status === 409) {
+      return apiMessage || "Vehicle, driver or order is no longer available.";
+    }
+    if (status === 422) {
+      return apiMessage || "Validation failed. Please check the selected fields.";
+    }
+    if (status === 500) {
+      return "Dispatch could not be completed because of a server error.";
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      if (
+        apiMessage &&
+        !/temporarily unavailable|database temporarily unavailable/i.test(
+          apiMessage,
+        )
+      ) {
+        return apiMessage;
+      }
+      return "Dispatch service is temporarily unavailable.";
+    }
+    if (apiMessage) return apiMessage;
     return error.message ?? "An error occurred";
   }
   if (error instanceof Error) return error.message;
